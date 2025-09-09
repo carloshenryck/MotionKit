@@ -1,0 +1,147 @@
+---
+title: MaskedText
+---
+
+import { MaskedText } from "@/components/doc/MaskedText";
+
+<Tabs items={["Preview", "Code"]}>
+  <Tab
+    value="Preview"
+    className="w-full aspect-video flex items-center justify-center px-12"
+  >
+    <MaskedText as="span" className="text-2xl not-prose w-full">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi scelerisque
+      pharetra elit eget mollis. In tempor, tortor condimentum auctor maximus,
+      sapien enim pulvinar lorem, vitae efficitur massa mauris sed nulla.
+    </MaskedText>
+  </Tab>
+
+  <Tab value="Code">
+```tsx twoslash lineNumbers
+"use client";
+
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger, SplitText } from "gsap/all";
+import { ComponentProps, ElementType, ReactNode, useRef } from "react";
+
+gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
+
+export type MaskedTextOwnProps<E extends ElementType> = {
+  children: ReactNode;
+  splitTextVars?: SplitText.Vars;
+  tweenVars?: gsap.TweenVars;
+  scrollTriggerVars?: ScrollTrigger.Vars;
+  as?: E;
+};
+
+type MaskedTextProps<E extends ElementType> = MaskedTextOwnProps<E> &
+  Omit<ComponentProps<E>, keyof MaskedTextOwnProps<E>>;
+
+type SplitTextType = "lines" | "words" | "chars";
+
+export function MaskedText<E extends ElementType = "p">({
+  as,
+  children,
+  splitTextVars,
+  tweenVars,
+  scrollTriggerVars,
+  ...props
+}: MaskedTextProps<E>) {
+  const Component = as || "p";
+  const container = useRef(null);
+  const { className, ...rest } = props;
+
+  useGSAP(
+    () => {
+      const raf = requestAnimationFrame(() => {
+        const scrollTrigger = ScrollTrigger.create({
+          trigger: container.current,
+          start: "top 85%",
+          ...scrollTriggerVars,
+        });
+
+        const gsapAnimation = (self: SplitText) => {
+          const elementsToAnimate =
+            self[(splitTextVars?.type as SplitTextType) || "lines"];
+
+          return gsap.from(elementsToAnimate, {
+            y: "100%",
+            duration: 1.25,
+            stagger: 0.1,
+            ease: "power4.out",
+            scrollTrigger,
+            onComplete: () => self.revert(),
+            ...tweenVars,
+          });
+        };
+
+        SplitText.create(container.current, {
+          type: "lines",
+          mask: "lines",
+          autoSplit: true,
+          onSplit: (self) => gsapAnimation(self),
+          ...splitTextVars,
+        });
+      });
+
+      return () => cancelAnimationFrame(raf);
+    },
+    { scope: container }
+  );
+
+  return (
+    <Component className={className} {...rest} ref={container}>
+      {children}
+    </Component>
+  );
+}
+````
+  </Tab>
+</Tabs>
+
+## Usage
+
+```tsx
+<MaskedText as="h1" className="text-2xl">
+  Lorem ipsum dolor sit amet, <span className='text-purple-300'>consectetur</span>
+  pharetra elit eget mollis. In tempor, tortor condimentum auctor maximus,
+  sapien enim pulvinar lorem, vitae efficitur massa mauris sed nulla.
+</MaskedText>
+````
+
+## Props
+
+<TypeTable type={{
+  children: {
+    description: "The text to be animated",
+    type: "ReactNode",
+    default: "-",
+    required: true,
+  },
+  as: {
+    description: "The HTML tag the component will render the text as. Ex: p | h1 | span",
+    type: "ElementType",
+    default: "p",
+    required: true,
+  },
+  splitTextVars: {
+    type: "SplitText.Vars",
+    default: "-",
+    typeDescription: "The variables to be passed to the SplitText function from GSAP",
+    typeDescriptionLink: "https://gsap.com/docs/v3/Plugins/SplitText/#config-object",
+  },
+  tweenVars: {
+    type: "gsap.TweenVars",
+    default: "-",
+    typeDescription: "The variables to be passed to the gsap.from function from GSAP",
+    typeDescriptionLink: "https://gsap.com/docs/v3/GSAP/Tween#special-properties",
+  },
+  scrollTriggerVars: {
+    type: "ScrollTrigger.Vars",
+    default: "-",
+    typeDescription: "The variables to be passed to the ScrollTrigger function from GSAP",
+    typeDescriptionLink: "https://gsap.com/docs/v3/Plugins/ScrollTrigger/#config-object",
+  },
+}} 
+/>
